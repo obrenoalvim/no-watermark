@@ -9,7 +9,7 @@ dependencies:
 
 Two independent layers of AI-text detection, both must be cleared:
 
-1. **Invisible-Unicode watermarking** — zero-width characters, variation selectors, Unicode tag-block steganography, bidi controls, anomalous space variants. Handled by the `nowatermark` CLI below. Deterministic, 100% removal within this scope. Does not touch legitimate emoji sequences (ZWJ emoji, flag sequences) unless `--no-emoji-guard` is passed.
+1. **Invisible-Unicode watermarking** — zero-width characters, variation selectors, Unicode tag-block steganography, bidi controls, anomalous space variants. Handled by the `nowatermark` CLI below. Deterministic, 100% removal within this scope. Does not touch legitimate emoji sequences (ZWJ emoji, flag sequences) unless `--no-emoji-guard` is passed, nor correctly paired bidi controls in right-to-left text unless `--strip-bidi` is passed.
 2. **Stylistic AI-writing tells** — em dashes, formulaic structure, passive voice, adverb overuse, throat-clearing openers — the patterns AI-content detectors and human readers actually key on. Handled by the **stop-slop** skill (dependency — invoke it, don't reimplement its rules here).
 
 Skipping either layer means the text still gets flagged. Both are required.

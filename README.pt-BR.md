@@ -76,7 +76,9 @@ Códigos de saída: `0` limpo/sucesso, `1` `detect` achou caractere de watermark
 
 | Categoria | Exemplos | Ação |
 |---|---|---|
-| Caracteres de formatação (Unicode Cf) | espaço/juntor/não-juntor de largura zero, juntor de palavra, BOM, controles bidirecionais | removido |
+| Caracteres de formatação (Unicode Cf) | espaço/juntor/não-juntor de largura zero, juntor de palavra, BOM | removido |
+| Controles bidirecionais | marcas LRM/RLM/ALM, isolates (U+2066–2069), embeddings (U+202A/202B/202C) | mantido em texto com caracteres da direita para a esquerda quando bem pareado; senão, removido |
+| Overrides bidirecionais | LRO/RLO (U+202D/202E) e o fechamento deles, controles sem par | removido |
 | Seletores de variação | U+FE00–FE0F, U+E0100–E01EF | removido |
 | Bloco de tag | U+E0000–E007F | removido (exceto quando parte de uma sequência de bandeira-emoji) |
 | Espaços anômalos | os 16 caracteres de espaço "Zs" do Unicode que não são ASCII (NBSP, marca de espaço Ogham, espaços fino/cabelo/em/en, espaço ideográfico, etc.) | normalizado para espaço comum |
@@ -95,6 +97,8 @@ O relatório aparece separado e nunca afeta o exit code do `detect`. Misturar sc
 ## Segurança de emoji
 
 ZWJ/ZWNJ e caracteres do bloco de tag também são usados legitimamente em emoji (sequências de família/casal, sequências de bandeira) e em alguns idiomas (ZWNJ em texto índico). Por padrão, o `nowatermark clean` não remove esses caracteres quando estão ao lado de codepoints de emoji ou dentro de uma sequência válida de bandeira-emoji. Passe `--no-emoji-guard` pra remover incondicionalmente.
+
+O mesmo vale para os controles bidirecionais em texto da direita para a esquerda. Árabe e hebraico precisam das marcas LRM/RLM e de isolates ou embeddings bem pareados para manter a ordem do texto misto, então o `clean` mantém esses controles quando o texto tem caracteres dessas escritas. Overrides (LRO/RLO) são sempre removidos, porque reordenam o texto. Passe `--strip-bidi` para remover todos os controles bidirecionais.
 
 O `detect` reporta todo caractere candidato que encontra, inclusive um ZWJ dentro de uma sequência de emoji. Um emoji de família, por exemplo, lista três caracteres ZERO WIDTH JOINER, e o `clean` mantém eles. Então o `detect` pode sair com `1` num texto que o `clean` deixa como está. Leia o relatório antes de agir pelo exit code.
 
