@@ -1,4 +1,6 @@
-from .detector import classify, is_emoji
+import unicodedata
+
+from .detector import LINE_SEPARATOR_VARIANTS, classify, is_emoji
 
 ZWJ = 0x200D
 ZWNJ = 0x200C
@@ -6,6 +8,12 @@ TAG_BASE_EMOJI = 0x1F3F4
 TAG_CHAR_LOW = 0xE0020
 TAG_CHAR_HIGH = 0xE007E
 TAG_CANCEL = 0xE007F
+BIDI_MARKS = {0x200E, 0x200F, 0x061C}
+BIDI_ISOLATE_OPENERS = {0x2066, 0x2067, 0x2068}
+BIDI_EMBED_OPENERS = {0x202A, 0x202B}
+BIDI_OVERRIDE_OPENERS = {0x202D, 0x202E}
+PDI = 0x2069
+PDF = 0x202C
 
 
 def _valid_flag_tag_indices(text: str) -> set[int]:
@@ -35,15 +43,54 @@ def _valid_flag_tag_indices(text: str) -> set[int]:
     return valid
 
 
-def clean(text: str, emoji_guard: bool = True) -> tuple[str, list[dict]]:
+def _preserved_bidi_indices(text: str) -> set[int]:
+    if not any(
+        unicodedata.bidirectional(ch) in ("R", "AL") and ord(ch) not in BIDI_MARKS
+        for ch in text
+    ):
+        return set()
+    kept: set[int] = set()
+    open_spans: list[tuple[int, str]] = []
+    for i, ch in enumerate(text):
+        cp = ord(ch)
+        if ch in "\r\n" or cp in LINE_SEPARATOR_VARIANTS:
+            open_spans.clear()
+        elif cp in BIDI_MARKS:
+            kept.add(i)
+        elif cp in BIDI_ISOLATE_OPENERS:
+            open_spans.append((i, "isolate"))
+        elif cp in BIDI_EMBED_OPENERS:
+            open_spans.append((i, "embed"))
+        elif cp in BIDI_OVERRIDE_OPENERS:
+            open_spans.append((i, "override"))
+        elif cp in (PDI, PDF):
+            families = {"isolate"} if cp == PDI else {"embed", "override"}
+            k = next(
+                (k for k in reversed(range(len(open_spans))) if open_spans[k][1] in families),
+                None,
+            )
+            if k is not None:
+                opener, family = open_spans[k]
+                del open_spans[k:]
+                if family != "override":
+                    kept.update((opener, i))
+    return kept
+
+
+def clean(text: str, emoji_guard: bool = True, strip_bidi: bool = False) -> tuple[str, list[dict]]:
     result = []
     report = []
     n = len(text)
     valid_flag_tags = _valid_flag_tag_indices(text) if emoji_guard else set()
+    kept_bidi = set() if strip_bidi else _preserved_bidi_indices(text)
     for i, ch in enumerate(text):
         cp = ord(ch)
         category = classify(cp)
         if category is None:
+            result.append(ch)
+            continue
+
+        if i in kept_bidi:
             result.append(ch)
             continue
 

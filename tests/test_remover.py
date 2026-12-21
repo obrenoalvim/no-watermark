@@ -115,6 +115,44 @@ def test_clean_no_emoji_guard_strips_everything():
     assert len(report) == 1
 
 
+def test_clean_preserves_bidi_isolate_in_rtl_text():
+    text = "\u05e9\u05dc\u05d5\u05dd \u2066123 USD\u2069\u200f"
+    cleaned, report = clean(text)
+    assert cleaned == text
+    assert report == []
+
+
+def test_clean_strip_bidi_removes_all_bidi_controls():
+    text = "\u05e9\u05dc\u05d5\u05dd \u2066123 USD\u2069\u200f"
+    cleaned, report = clean(text, strip_bidi=True)
+    assert cleaned == "\u05e9\u05dc\u05d5\u05dd 123 USD"
+    assert len(report) == 3
+
+
+def test_clean_removes_bidi_mark_in_ltr_text():
+    cleaned, report = clean("hello\u200e world")
+    assert cleaned == "hello world"
+    assert len(report) == 1
+
+
+def test_clean_removes_unpaired_isolate_opener():
+    cleaned, _ = clean("\u05e9\u2066abc")
+    assert cleaned == "\u05e9abc"
+
+
+def test_clean_preserves_paired_embedding():
+    text = "\u05e9\u202babc\u202c"
+    cleaned, report = clean(text)
+    assert cleaned == text
+    assert report == []
+
+
+def test_clean_removes_override_and_its_closer():
+    cleaned, report = clean("\u05e9\u202eabc\u202c")
+    assert cleaned == "\u05e9abc"
+    assert len(report) == 2
+
+
 def test_clean_is_idempotent():
     text = "hello​world test️"
     once, _ = clean(text)

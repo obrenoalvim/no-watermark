@@ -42,7 +42,7 @@ def _cmd_detect(args) -> int:
 
 def _cmd_clean(args) -> int:
     text = _read_input(args.input)
-    cleaned, report = clean(text, emoji_guard=not args.no_emoji_guard)
+    cleaned, report = clean(text, emoji_guard=not args.no_emoji_guard, strip_bidi=args.strip_bidi)
 
     if args.output:
         with open(args.output, "w", encoding="utf-8") as f:
@@ -70,6 +70,7 @@ def main(argv: list[str] | None = None) -> int:
     p_clean.add_argument("-o", "--output", help="output file path (default: stdout)")
     p_clean.add_argument("--report", action="store_true", help="print removal summary to stderr")
     p_clean.add_argument("--no-emoji-guard", action="store_true", help="disable emoji-adjacency guard")
+    p_clean.add_argument("--strip-bidi", action="store_true", help="remove all bidi controls, including those used in RTL text")
     p_clean.set_defaults(func=_cmd_clean)
 
     args = parser.parse_args(argv)

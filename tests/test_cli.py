@@ -36,6 +36,13 @@ def test_clean_stdin_stdout(monkeypatch, capsys):
     assert out == "helloworld"
 
 
+def test_clean_strip_bidi_flag_removes_rtl_isolate(monkeypatch, capsys):
+    text = "\u05e9\u2066123\u2069"
+    monkeypatch.setattr(sys, "stdin", io.StringIO(text))
+    main(["clean", "-", "--strip-bidi"])
+    assert capsys.readouterr().out == "\u05e9123"
+
+
 def test_clean_report_flag_prints_summary(tmp_path, capsys):
     src = tmp_path / "dirty.txt"
     src.write_text("a​b​c", encoding="utf-8")

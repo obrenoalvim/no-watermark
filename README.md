@@ -76,7 +76,9 @@ Exit codes: `0` clean/success, `1` `detect` found watermark characters, `2` usag
 
 | Category | Examples | Action |
 |---|---|---|
-| Format chars (Unicode Cf) | zero-width space/joiner/non-joiner, word joiner, BOM, bidi controls | removed |
+| Format chars (Unicode Cf) | zero-width space/joiner/non-joiner, word joiner, BOM | removed |
+| Bidi controls | LRM/RLM/ALM marks, isolates (U+2066–2069), embeddings (U+202A/202B/202C) | kept in text with right-to-left characters when correctly paired; otherwise removed |
+| Bidi overrides | LRO/RLO (U+202D/202E) and their closer, orphaned bidi controls | removed |
 | Variation selectors | U+FE00–FE0F, U+E0100–E01EF | removed |
 | Tag block | U+E0000–E007F | removed (unless part of a flag-emoji sequence) |
 | Anomalous spaces | all 16 non-ASCII Unicode "Zs" space characters (NBSP, Ogham space mark, thin/hair/em/en spaces, ideographic space, etc.) | normalized to a regular space |
@@ -95,6 +97,8 @@ The report appears separately and never affects `detect`'s exit code. Mixing scr
 ## Emoji safety
 
 ZWJ/ZWNJ and tag-block characters are also used legitimately in emoji (family/couple sequences, flag sequences) and in some scripts (ZWNJ in Indic text). By default, `nowatermark clean` will not strip these when adjacent to emoji codepoints or inside a valid flag-emoji tag sequence. Pass `--no-emoji-guard` to strip unconditionally.
+
+The same goes for bidi controls in right-to-left text. Arabic and Hebrew need LRM/RLM marks and correctly paired isolates or embeddings to keep mixed-direction text in order, so `clean` keeps them when the text has right-to-left characters. Overrides (LRO/RLO) are always removed because they reorder text. Pass `--strip-bidi` to remove every bidi control unconditionally.
 
 `detect` reports every candidate character it finds, including a ZWJ inside an emoji sequence. A family emoji, for example, lists three ZERO WIDTH JOINER characters, and `clean` keeps them. So `detect` can exit with `1` on text that `clean` leaves unchanged. Read the report before acting on the exit code.
 
