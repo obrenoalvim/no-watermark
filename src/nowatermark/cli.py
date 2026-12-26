@@ -1,4 +1,5 @@
 import argparse
+import io
 import os
 import sys
 from collections import Counter
@@ -11,7 +12,7 @@ from .remover import clean
 def _read_input(path: str) -> str:
     if path == "-":
         return sys.stdin.read()
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, "r", encoding="utf-8", newline="") as f:
         return f.read()
 
 
@@ -45,7 +46,7 @@ def _cmd_clean(args) -> int:
     cleaned, report = clean(text, emoji_guard=not args.no_emoji_guard, strip_bidi=args.strip_bidi)
 
     if args.output:
-        with open(args.output, "w", encoding="utf-8") as f:
+        with open(args.output, "w", encoding="utf-8", newline="") as f:
             f.write(cleaned)
     else:
         print(cleaned, end="")
@@ -74,6 +75,9 @@ def main(argv: list[str] | None = None) -> int:
     p_clean.set_defaults(func=_cmd_clean)
 
     args = parser.parse_args(argv)
+    for stream in (sys.stdin, sys.stdout):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(encoding="utf-8", newline="")
     try:
         return args.func(args)
     except FileNotFoundError as e:
