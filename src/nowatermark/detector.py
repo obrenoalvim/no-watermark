@@ -1,4 +1,5 @@
 import unicodedata
+from functools import lru_cache
 
 VARIATION_SELECTORS = [(0xFE00, 0xFE0F), (0xE0100, 0xE01EF)]
 TAG_BLOCK = [(0xE0000, 0xE007F)]
@@ -29,6 +30,7 @@ def is_emoji(cp: int) -> bool:
     return _in_ranges(cp, EMOJI_RANGES)
 
 
+@lru_cache(maxsize=4096)
 def classify(cp: int) -> str | None:
     if _in_ranges(cp, VARIATION_SELECTORS):
         return "variation-selector"

@@ -79,7 +79,7 @@ Códigos de salida: `0` limpio/éxito, `1` `detect` encontró caracteres de marc
 | Caracteres de formato (Unicode Cf) | espacio/unión/no-unión de ancho cero, unión de palabra, BOM | eliminado |
 | Controles bidireccionales | marcas LRM/RLM/ALM, isolates (U+2066–2069), embeddings (U+202A/202B/202C) | se conserva en texto con caracteres de derecha a izquierda cuando está bien emparejado; si no, eliminado |
 | Overrides bidireccionales | LRO/RLO (U+202D/202E) y su cierre, controles sin par | eliminado |
-| Selectores de variación | U+FE00–FE0F, U+E0100–E01EF | eliminado |
+| Selectores de variación | U+FE00–FE0F, U+E0100–E01EF | eliminado, salvo uno justo después de una base que lo usa: U+FE0E/FE0F después de un emoji o de un símbolo con versión emoji (U+FE0F también en teclas numéricas), U+FE00–FE02 y U+E0100–E01EF después de un ideograma CJK |
 | Bloque de tags | U+E0000–E007F | eliminado (salvo que forme parte de una secuencia de bandera emoji) |
 | Espacios anómalos | los 16 caracteres de espacio "Zs" de Unicode que no son ASCII (NBSP, marca de espacio Ogham, espacios fino/cabello/em/en, espacio ideográfico, etc.) | normalizado a un espacio común |
 | Variantes de separador de línea | NEL (U+0085), SEPARADOR DE LÍNEA (U+2028), SEPARADOR DE PÁRRAFO (U+2029) | normalizado a `\n` |
@@ -96,7 +96,7 @@ El reporte aparece por separado y nunca afecta el exit code de `detect`. Mezclar
 
 ## Seguridad con emoji
 
-ZWJ/ZWNJ y los caracteres del bloque de tags también se usan de forma legítima en emoji (secuencias de familia/pareja, secuencias de bandera) y en algunas escrituras (ZWNJ en texto índico). Por defecto, `nowatermark clean` no elimina estos caracteres cuando están junto a codepoints de emoji o dentro de una secuencia válida de bandera emoji. Pasa `--no-emoji-guard` para eliminarlos sin condiciones.
+ZWJ/ZWNJ, los selectores de variación y los caracteres del bloque de tags también forman parte de la escritura normal. `nowatermark clean` conserva el ZWNJ entre dos letras árabes (ortografía persa), el ZWJ o ZWNJ justo después de un virama índico y el selector de variación justo después de un ideograma CJK. También conserva el ZWJ junto a emoji, los selectores de emoji y de texto después de su base y las secuencias válidas de bandera emoji; `--no-emoji-guard` desactiva solo esta parte de emoji. Solo se conserva un carácter por base, y el segundo seguido siempre se elimina. Eso significa que un carácter escondido por base puede quedar, un canal pequeño que una marca de agua podría usar.
 
 Lo mismo vale para los controles bidireccionales en texto de derecha a izquierda. El árabe y el hebreo necesitan las marcas LRM/RLM y los isolates o embeddings bien emparejados para mantener el orden del texto mixto, así que `clean` los conserva cuando el texto tiene caracteres de esas escrituras. Los overrides (LRO/RLO) siempre se eliminan, porque reordenan el texto. Pasa `--strip-bidi` para eliminar todos los controles bidireccionales.
 
@@ -123,7 +123,7 @@ pytest -v
 No. Viven en la elección de palabras, no en los caracteres. Quitarlas exige reescribir el texto, y ninguna herramienta puede prometer un resultado limpio.
 
 **¿Va a romper mis emoji o el texto no latino?**
-`clean` conserva ZWJ y las secuencias de bandera junto a emoji por defecto. ZWJ y ZWNJ también aparecen de forma legítima en algunas escrituras (ZWNJ en texto índico), así que revisa la salida de `--report` antes de limpiar texto en esas escrituras.
+`clean` conserva lo que necesitan los emoji, el persa, las escrituras índicas y los nombres en ideogramas: un conector o selector justo después de una base que lo usa. El precio es que uno de esos caracteres por base puede quedar, aunque alguien lo haya plantado. Otras escrituras pueden usar estos caracteres de formas que las reglas no cubren, así que revisa la salida de `--report` antes de limpiar texto en ellas.
 
 **¿Por qué `detect` sale con 1 en un texto que se ve normal?**
 Los caracteres invisibles son invisibles. Ejecuta `detect` para ver exactamente qué codepoints encontró y dónde están.

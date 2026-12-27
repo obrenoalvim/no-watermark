@@ -1,3 +1,7 @@
+import time
+
+import pytest
+
 from nowatermark.remover import clean
 
 
@@ -159,3 +163,98 @@ def test_clean_is_idempotent():
     twice, report_twice = clean(once)
     assert once == twice
     assert report_twice == []
+
+
+PERSIAN = "\u0645\u06cc\u200c\u0631\u0648\u0645"
+PERSIAN_AFTER_MARK = "\u0628\u064e\u200c\u0647\u0627"
+
+KEPT_CASES = [
+    (PERSIAN, "\u200c"),
+    (PERSIAN_AFTER_MARK, "\u200c"),
+    ("\u0915\u094d\u200c\u0937", "\u200c"),
+    ("\u0915\u094d\u200d\u0937", "\u200d"),
+    ("\u0915\u094d\u200d", "\u200d"),
+    ("\u0915\u094d\u200c \u0915", "\u200c"),
+    ("\u2764\ufe0f", "\ufe0f"),
+    ("\u2764\ufe0e", "\ufe0e"),
+    ("\u00a9\ufe0f", "\ufe0f"),
+    ("\u2b50\ufe0f", "\ufe0f"),
+    ("\U0001F004\ufe0f", "\ufe0f"),
+    ("\U0001F170\ufe0f", "\ufe0f"),
+    ("\U0001F237\ufe0f", "\ufe0f"),
+    ("1\ufe0f\u20e3", "\ufe0f"),
+    ("#\ufe0f\u20e3", "\ufe0f"),
+    ("\u845b\U000e0100", "\U000e0100"),
+    ("\u845b\ufe00", "\ufe00"),
+    ("\uf900\ufe02", "\ufe02"),
+    ("\U00020000\U000e01ef", "\U000e01ef"),
+    ("\U0001F468\u200d\U0001F469", "\u200d"),
+]
+
+
+@pytest.mark.parametrize("text,_", KEPT_CASES)
+def test_clean_keeps_character_the_writing_needs(text, _):
+    assert clean(text) == (text, [])
+
+
+@pytest.mark.parametrize("text,invisible", KEPT_CASES)
+def test_clean_keeps_only_one_of_a_repeated_character(text, invisible):
+    cleaned, report = clean(text.replace(invisible, invisible * 3))
+    assert cleaned == text
+    assert len(report) == 2
+    assert clean(cleaned) == (text, [])
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("a\u200cb", "ab"),
+        ("\u0645\u200cb", "\u0645b"),
+        ("\u0645\u200c \u0645", "\u0645 \u0645"),
+        ("\u0915\u094d\u200d1", "\u0915\u094d1"),
+        ("a\ufe0f", "a"),
+        (" \ufe0e.\ufe0f", " ."),
+        ("1\ufe0f", "1"),
+        ("\u845b\ufe0f", "\u845b"),
+        ("a\U000e0100", "a"),
+    ],
+)
+def test_clean_removes_character_without_a_base_that_uses_it(text, expected):
+    cleaned, _ = clean(text)
+    assert cleaned == expected
+
+
+@pytest.mark.parametrize(
+    "base,first", [("\U0001F600", "\ufe0f"), ("\u845b", "\U000e0100")]
+)
+def test_clean_keeps_only_first_selector_of_a_payload(base, first):
+    cleaned, report = clean(base + first + "\ufe01\U000e0141\ufe0f\U000e0100")
+    assert cleaned == base + first
+    assert len(report) == 4
+    assert clean(cleaned) == (cleaned, [])
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "\u0645\u200c\u200b\u0645",
+        "\U0001F468\u200d\u200b\u200d\U0001F469",
+        "1\ufe0f\u200b\u20e3",
+        "\u0915\u094d\u200d\u200b\u0937",
+    ],
+)
+def test_clean_twice_gives_same_result_with_mixed_invisibles(text):
+    once, _ = clean(text)
+    assert clean(once) == (once, [])
+
+
+def test_clean_long_hidden_run_stays_fast():
+    start = time.perf_counter()
+    assert clean("a" + "\u200c" * 20000)[0] == "a"
+    assert time.perf_counter() - start < 5
+
+
+def test_clean_no_emoji_guard_still_keeps_script_characters():
+    text = PERSIAN + " \u0915\u094d\u200d\u0937 \u845b\U000e0100"
+    assert clean(text, emoji_guard=False) == (text, [])
+    assert clean("\u2764\ufe0f 1\ufe0f\u20e3", emoji_guard=False)[0] == "\u2764 1\u20e3"

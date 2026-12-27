@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `--strip-bidi` flag on `clean` to remove every bidi control, including those used in right-to-left text.
 
 ### Changed
+- `clean` keeps one joiner or variation selector right after a base that uses it: ZWNJ between Arabic-script letters (Persian), ZWJ/ZWNJ after an Indic virama, emoji and text selectors, keycaps and CJK ideograph variants. A second one in a row is removed. One hidden character per base can therefore survive.
 - `clean` keeps correctly paired bidi marks, isolates and embeddings in text with right-to-left characters (Arabic, Hebrew, Persian, Urdu), so mixed-direction text keeps its order. Overrides and orphaned controls are still removed.
 
 ### Fixed

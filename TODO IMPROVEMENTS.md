@@ -4,15 +4,6 @@
 
 ## Pending Changes
 
-### Preserve ZWNJ in Persian and Indic text, and variation selectors that belong to a character
-- **Category:** Feature (default-behavior change)
-- **Flagged by:** Dev Sr, PO
-- **What:** `clean` removes ZWNJ/ZWJ outside emoji, and every variation selector. Persian needs ZWNJ for correct spelling, Indic scripts use ZWNJ/ZWJ to choose letter forms, `U+FE0F` turns a symbol such as U+2764 into its color emoji, and the first selector after a CJK ideograph picks its glyph. Keep one selector or joiner right after a base that uses it, and still strip stacked ones.
-- **Where:** `src/nowatermark/remover.py` (`clean`), next to the emoji guard and `_preserved_bidi_indices`
-- **Why:** Same class as the bidi change already shipped: the tool alters legitimate text.
-- **Risk:** Changes default output, and one kept character per base is a small channel a watermark could use. The README table and `test_clean_is_idempotent` need the new rule.
-- **Effort:** Medium
-
 ### Trailing-whitespace stripping (SNOW steganography)
 - **Category:** Feature
 - **Source:** https://darkside.com.au/snow/ (SNOW tool), https://arxiv.org/html/2502.12710 (Innamark, IEEE Access 2025)
