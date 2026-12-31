@@ -15,6 +15,8 @@ Zero-width characters, variation selectors, tag-block steganography, bidi contro
 
 [Quick start](#quick-start) · [Example](#example) · [CLI usage](#cli-usage) · [What it removes](#what-it-removes) · [Emoji safety](#emoji-safety) · [Agent skill](#agent-skill) · [FAQ](#faq)
 
+<img src=".github/social-preview.png" alt="no-watermark: Find the characters you can't see." width="860">
+
 </div>
 
 ---
