@@ -81,7 +81,7 @@ Exit codes: `0` clean/success, `1` `detect` found watermark characters, `2` usag
 | Format chars (Unicode Cf) | zero-width space/joiner/non-joiner, word joiner, BOM | removed |
 | Bidi controls | LRM/RLM/ALM marks, isolates (U+2066–2069), embeddings (U+202A/202B/202C) | kept in text with right-to-left characters when correctly paired; otherwise removed |
 | Bidi overrides | LRO/RLO (U+202D/202E) and their closer, orphaned bidi controls | removed |
-| Variation selectors | U+FE00–FE0F, U+E0100–E01EF | removed |
+| Variation selectors | U+FE00–FE0F, U+E0100–E01EF | removed, except one right after a base that uses it: U+FE0E/FE0F after an emoji or a symbol with an emoji form (U+FE0F in keycaps too), U+FE00–FE02 and U+E0100–E01EF after a CJK ideograph |
 | Tag block | U+E0000–E007F | removed (unless part of a flag-emoji sequence) |
 | Anomalous spaces | all 16 non-ASCII Unicode "Zs" space characters (NBSP, Ogham space mark, thin/hair/em/en spaces, ideographic space, etc.) | normalized to a regular space |
 | Line separator variants | NEL (U+0085), LINE SEPARATOR (U+2028), PARAGRAPH SEPARATOR (U+2029) | normalized to `\n` |
@@ -98,7 +98,7 @@ The report appears separately and never affects `detect`'s exit code. Mixing scr
 
 ## Emoji safety
 
-ZWJ/ZWNJ and tag-block characters are also used legitimately in emoji (family/couple sequences, flag sequences) and in some scripts (ZWNJ in Indic text). By default, `nowatermark clean` will not strip these when adjacent to emoji codepoints or inside a valid flag-emoji tag sequence. Pass `--no-emoji-guard` to strip unconditionally.
+ZWJ/ZWNJ, variation selectors and tag-block characters are also part of normal writing. `nowatermark clean` keeps ZWNJ between two Arabic-script letters (Persian spelling), ZWJ or ZWNJ right after an Indic virama, and the variation selector right after a CJK ideograph. It also keeps ZWJ next to emoji, emoji and text selectors after their base, and valid flag-emoji tag sequences; `--no-emoji-guard` turns off only this emoji part. Only one character is kept per base, and a second one in a row is always removed. That means one hidden character per base can survive, a small channel a watermark could use.
 
 The same goes for bidi controls in right-to-left text. Arabic and Hebrew need LRM/RLM marks and correctly paired isolates or embeddings to keep mixed-direction text in order, so `clean` keeps them when the text has right-to-left characters. Overrides (LRO/RLO) are always removed because they reorder text. Pass `--strip-bidi` to remove every bidi control unconditionally.
 
@@ -125,7 +125,7 @@ pytest -v
 No. Those live in word choice, not in characters. Removing them takes paraphrasing, and no tool can promise a clean result.
 
 **Will it break my emoji or non-Latin text?**
-`clean` keeps ZWJ and flag sequences next to emoji by default. ZWJ and ZWNJ also appear legitimately in some scripts (ZWNJ in Indic text), so check the `--report` output before cleaning text in those scripts.
+`clean` keeps what emoji, Persian, Indic scripts and CJK names need: one joiner or selector right after a base that uses it. The price is that one such character per base can be left over, even if someone planted it. Other scripts may use these characters in ways the rules do not cover, so check the `--report` output before cleaning text in them.
 
 **Why does `detect` exit with 1 on a text that looks fine?**
 Invisible characters are invisible. Run `detect` to see exactly which code points it found and where they sit.

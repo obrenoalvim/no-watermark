@@ -1,4 +1,6 @@
 import io
+import os
+import subprocess
 import sys
 from nowatermark.cli import main
 
@@ -98,3 +100,18 @@ def test_clean_output_in_nonexistent_directory_prints_clean_error(tmp_path, caps
     assert code == 2
     assert "no such file" in err
     assert "Traceback" not in err
+
+
+def test_pipe_keeps_utf8_and_line_endings_whatever_the_console_encoding(tmp_path):
+    data = "a\u200b\u00e7\u00e3o \U0001F600\r\nend\n".encode("utf-8")
+    expected = "a\u00e7\u00e3o \U0001F600\r\nend\n".encode("utf-8")
+    env = {**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONPATH": os.pathsep.join(sys.path)}
+    command = [sys.executable, "-m", "nowatermark.cli", "clean"]
+    piped = subprocess.run([*command, "-"], input=data, capture_output=True, env=env)
+    assert piped.stdout == expected, piped.stderr
+
+    src = tmp_path / "in.txt"
+    dst = tmp_path / "out.txt"
+    src.write_bytes(data)
+    subprocess.run([*command, str(src), "-o", str(dst)], check=True, env=env)
+    assert dst.read_bytes() == expected
