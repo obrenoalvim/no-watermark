@@ -15,6 +15,8 @@ Caracteres de largura zero, seletores de variação, esteganografia no bloco de 
 
 [Início rápido](#início-rápido) · [Exemplo](#exemplo) · [Uso via CLI](#uso-via-cli) · [O que é removido](#o-que-é-removido) · [Segurança de emoji](#segurança-de-emoji) · [Skill de agente](#skill-de-agente) · [Perguntas frequentes](#perguntas-frequentes)
 
+<img src=".github/social-preview.png" alt="no-watermark: Find the characters you can't see." width="860">
+
 </div>
 
 ---
